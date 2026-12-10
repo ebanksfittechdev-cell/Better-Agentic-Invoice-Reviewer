@@ -10,7 +10,8 @@ import { apiFetch } from '../../shared/http.js'
  * POST /api/invoices/upload/save             JSON { upload_id, draft } -> 201 { invoice }
  * GET  /api/uploads                          -> [{ id, original_filename, size_bytes, uploaded_at,
  *                                                  status, error, invoice_id, invoice_number }]
- * GET  /api/uploads/<id>/file                -> the original file (download)
+ * GET  /api/uploads/<id>                     -> one upload: the same fields, plus `text` (the file as uploaded)
+ * GET  /api/uploads/<id>/file               -> the original file (download)
  *
  * Errors are JSON { error, details? }. They're thrown as an Error with .status and .details.
  */
@@ -56,6 +57,11 @@ export async function saveInvoiceDraft(uploadId, draft) {
 
 export function listUploads() {
   return request('/api/uploads')
+}
+
+// For the upload modal: the list's fields plus `text`, the file's contents exactly as uploaded.
+export function getUpload(uploadId) {
+  return request(`/api/uploads/${encodeURIComponent(uploadId)}`)
 }
 
 export function uploadFileUrl(uploadId) {

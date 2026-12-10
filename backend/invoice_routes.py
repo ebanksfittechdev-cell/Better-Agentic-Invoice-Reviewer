@@ -4,6 +4,7 @@ from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy import func
+from sqlalchemy.orm import defer, joinedload
 
 from helper import money, iso, current_store
 from invoice_parser import DraftError, ask_gemini, check_draft
@@ -23,6 +24,20 @@ def _invoice_row(i):
         "invoice_number": i.invoice_number,
         "invoice_date": iso(i.invoice_date),
         "total": money(i.total),
+    }
+
+
+def _upload_row(u):
+    """One upload as the Uploads table shows it. get_upload adds the file's text to this."""
+    return {
+        "id": u.id,
+        "original_filename": u.original_filename,
+        "size_bytes": u.size_bytes,
+        "uploaded_at": iso(u.uploaded_at),
+        "status": u.status,  # parsed | failed | saved | discarded
+        "error": u.error,  # why parsing failed; None otherwise
+        "invoice_id": u.invoice_id,
+        "invoice_number": u.invoice.invoice_number if u.invoice else None,
     }
 
 
@@ -162,3 +177,36 @@ def save_upload():
     db.session.add(invoice)
     db.session.commit()
     return jsonify({"invoice": _invoice_row(invoice)}), 201
+
+
+@invoice_bp.route("/api/uploads")
+def list_uploads():
+    """Every file this store has uploaded, newest first. The file contents aren't included;
+    GET /api/uploads/<id> has them."""
+    store = current_store()
+    uploads = (
+        Upload.query.filter_by(user_id=store.id)
+        .options(
+            defer(Upload.data),  # leave the file bodies (up to 2 MB each) in the database
+            joinedload(Upload.invoice),  # invoice numbers in the same query, not one per row
+        )
+        .order_by(Upload.uploaded_at.desc(), Upload.id.desc())
+        .all()
+    )
+    return jsonify([_upload_row(u) for u in uploads])
+
+
+@invoice_bp.route("/api/uploads/<int:upload_id>")
+def get_upload(upload_id):
+    """One upload for the modal: the same fields as the list, plus the file's text exactly as uploaded."""
+    store = current_store()
+    upload = Upload.query.filter_by(id=upload_id, user_id=store.id).first()
+    if upload is None:  # doesn't exist, or belongs to another store
+        return jsonify({"error": "Upload not found."}), 404
+    return jsonify({
+        **_upload_row(upload),
+        # plain utf-8, not utf-8-sig: a BOM is kept, so this matches the stored bytes.
+        # Every stored file is valid UTF-8 (upload_invoice checks), so "replace" changes nothing
+        # today; it only stops a future non-text row from causing a 500.
+        "text": upload.data.decode("utf-8", errors="replace"),
+    })
