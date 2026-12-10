@@ -1,0 +1,28 @@
+/* Uploads tab. Table, pill and .btn styles come from shared/ui.css and invoices/styles/invoices.css. */
+
+.upload-row-error {
+  display: block;
+  margin-top: 4px;
+  color: #a33a3a;
+  font-size: 12px;
+}
+
+.btn-small {
+  display: inline-block;
+  padding: 4px 12px;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+/* File modal: the file exactly as uploaded. Long CSV lines scroll sideways instead of wrapping. */
+.file-text {
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f7f7f7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+}
