@@ -1,0 +1,7 @@
+invoice_number,vendor_name,invoice_date,total,line_type,item_code,description,quantity,unit,unit_price,line_total,handwritten_note
+INV-10342,Sunrise Foods Distribution,2026-11-17,747.00,item,4471,Crushed Tomatoes #10,12,CS,24.50,294.00,
+INV-10342,Sunrise Foods Distribution,2026-11-17,747.00,item,2210,Olive Oil 1 gal,3,CS,48.00,144.00,
+INV-10342,Sunrise Foods Distribution,2026-11-17,747.00,item,3305,All-Purpose Flour 50 lb,15,BAG,18.50,277.50,
+INV-10342,Sunrise Foods Distribution,2026-11-17,747.00,allowance,3305,November flour allowance,15,BAG,-1.00,-15.00,
+INV-10342,Sunrise Foods Distribution,2026-11-17,747.00,item,5120,Granulated Sugar 25 lb,6,BAG,15.75,94.50,
+INV-10342,Sunrise Foods Distribution,2026-11-17,747.00,credit,2210,Credit - damaged case returned,1,CS,-48.00,-48.00,"1 case arrived leaking, driver took it back - MK"

@@ -1,0 +1,199 @@
+/* ---------- Top-right sidebar toggle ---------- */
+.chat-sidebar-toggle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: #5d5d5d;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.chat-sidebar-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.chat-sidebar-toggle:hover {
+  background: #f0f0f0;
+  color: #0d0d0d;
+}
+
+.chat-sidebar-toggle.is-open {
+  background: #ececec;
+  color: #0d0d0d;
+}
+
+/* ---------- Right sidebar: chat history (chats.jsx) ---------- */
+/* Negative margins cancel .content's padding so the sidebar runs full height to the right edge. */
+.chats {
+  display: flex;
+  flex: 0 0 280px;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: -32px -40px -32px 24px;
+  padding: 12px 10px;
+  border-left: 1px solid #ededed;
+  background: #f9f9f9;
+  font-size: 14px;
+  animation: chats-slide-in 0.18s ease;
+}
+
+@keyframes chats-slide-in {
+  from { opacity: 0; transform: translateX(12px); }
+}
+
+.chats-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 10px;
+}
+
+.chats-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chats-close {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #6b6b6b;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chats-close:hover {
+  background: #ececec;
+}
+
+.chats-new,
+.chats-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.chats-new {
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.chats-new svg {
+  width: 18px;
+  height: 18px;
+  color: #5d5d5d;
+}
+
+.chats-new:hover:not(:disabled),
+.chats-item:hover:not(:disabled) {
+  background: #ececec;
+}
+
+.chats-item.is-active {
+  background: #e6e6e6;
+  font-weight: 500;
+}
+
+.chats-new:disabled,
+.chats-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chats-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.chats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One chat: the open button fills the row; the delete button sits on its right edge. */
+.chats-row {
+  position: relative;
+}
+
+.chats-row .chats-item {
+  padding-right: 36px; /* room for the delete button */
+}
+
+.chats-delete {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #8f8f8f;
+  cursor: pointer;
+  opacity: 0; /* shown on row hover / keyboard focus */
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.chats-delete svg {
+  width: 16px;
+  height: 16px;
+}
+
+.chats-row:hover .chats-delete,
+.chats-delete:focus-visible {
+  opacity: 1;
+}
+
+.chats-delete:hover:not(:disabled) {
+  background: #e0e0e0;
+  color: #a33a3a;
+}
+
+.chats-delete:disabled {
+  opacity: 0;
+  cursor: default;
+}
+
+.chats-state {
+  margin: 8px 10px;
+  color: #8f8f8f;
+  font-size: 13px;
+}
+
+.chats-error {
+  color: #a33a3a;
+}
+
+.chats-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px;
+}

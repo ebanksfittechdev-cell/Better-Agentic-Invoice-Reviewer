@@ -1,0 +1,164 @@
+/* ---------- Page: full screen, no navbar ---------- */
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24px 16px;
+  background: #f9f9f9;
+}
+
+/* ---------- Card ---------- */
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  box-sizing: border-box;
+  padding: 28px 28px 24px;
+  border: 1px solid #ececec;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+  font-size: 14px;
+  animation: auth-pop-in 0.18s ease;
+}
+
+@keyframes auth-pop-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* same mark as .navbar-logo */
+.auth-logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #0d0d0d;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.auth-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.auth-subtitle {
+  margin: 10px 0 20px;
+  color: #6b6b6b;
+}
+
+/* ---------- Log in | Register toggle ---------- */
+.auth-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f0f0f0;
+}
+
+.auth-switch-option {
+  padding: 7px 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #6b6b6b;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.auth-switch-option:hover:not(:disabled):not(.is-active) {
+  color: #0d0d0d;
+}
+
+.auth-switch-option.is-active {
+  background: #fff;
+  color: #0d0d0d;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.auth-switch-option:disabled {
+  cursor: default;
+}
+
+/* ---------- Form ---------- */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-label {
+  font-weight: 500;
+}
+
+/* same border + focus colors as .chat-composer */
+.auth-input {
+  padding: 10px 12px;
+  border: 1px solid #e3e3e3;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.auth-input:focus {
+  border-color: #cfcfcf;
+  box-shadow: 0 0 0 3px #f0f0f0;
+}
+
+.auth-error {
+  margin: 0;
+  color: #a33a3a;
+}
+
+/* same colors as .chat-send */
+.auth-submit {
+  margin-top: 4px;
+  padding: 11px 0;
+  border: none;
+  border-radius: 10px;
+  background: #0d0d0d;
+  color: #fff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: #2b2b2b;
+}
+
+.auth-submit:disabled {
+  background: #d7d7d7;
+  cursor: default;
+}
+
+.auth-hint {
+  margin: 0;
+  color: #8f8f8f;
+  font-size: 12px;
+  text-align: center;
+}

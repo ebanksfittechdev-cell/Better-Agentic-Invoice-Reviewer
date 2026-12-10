@@ -1,0 +1,165 @@
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 12px 10px;
+  background: #f9f9f9;
+  border-right: 1px solid #ededed;
+  font-size: 14px;
+  color: #0d0d0d;
+}
+
+/* Brand */
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 14px;
+}
+
+.navbar-logo {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #0d0d0d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.navbar-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Items */
+.navbar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.navbar-item:hover {
+  background: #ececec;
+}
+
+.navbar-item.is-active {
+  background: #e6e6e6;
+  font-weight: 500;
+}
+
+.navbar-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: #5d5d5d;
+}
+
+.navbar-item.is-active .navbar-icon {
+  color: #0d0d0d;
+}
+
+.navbar-new-chat {
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+/* Section label */
+.navbar-label {
+  margin: 14px 10px 6px;
+  color: #8f8f8f;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.navbar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Footer */
+.navbar-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.navbar-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #10a37f;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.navbar-store {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.navbar-store-name,
+.navbar-store-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbar-logout {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #5d5d5d;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.navbar-logout:hover {
+  background: #ececec;
+  color: #0d0d0d;
+}
+
+.navbar-store-name {
+  font-weight: 500;
+}
+
+.navbar-store-sub {
+  color: #8f8f8f;
+  font-size: 12px;
+}

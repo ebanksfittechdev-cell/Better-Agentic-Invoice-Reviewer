@@ -1,0 +1,68 @@
+{
+  "invoice_number": "INV-10342",
+  "vendor_name": "Sunrise Foods Distribution",
+  "invoice_date": "2026-11-17",
+  "total": "747.00",
+  "lines": [
+    {
+      "line_type": "item",
+      "item_code": "4471",
+      "description": "Crushed Tomatoes #10",
+      "quantity": 12,
+      "unit": "CS",
+      "unit_price": "24.50",
+      "line_total": "294.00",
+      "handwritten_note": null
+    },
+    {
+      "line_type": "item",
+      "item_code": "2210",
+      "description": "Olive Oil 1 gal",
+      "quantity": 3,
+      "unit": "CS",
+      "unit_price": "48.00",
+      "line_total": "144.00",
+      "handwritten_note": null
+    },
+    {
+      "line_type": "item",
+      "item_code": "3305",
+      "description": "All-Purpose Flour 50 lb",
+      "quantity": 15,
+      "unit": "BAG",
+      "unit_price": "18.50",
+      "line_total": "277.50",
+      "handwritten_note": null
+    },
+    {
+      "line_type": "allowance",
+      "item_code": "3305",
+      "description": "November flour allowance",
+      "quantity": 15,
+      "unit": "BAG",
+      "unit_price": "-1.00",
+      "line_total": "-15.00",
+      "handwritten_note": null
+    },
+    {
+      "line_type": "item",
+      "item_code": "5120",
+      "description": "Granulated Sugar 25 lb",
+      "quantity": 6,
+      "unit": "BAG",
+      "unit_price": "15.75",
+      "line_total": "94.50",
+      "handwritten_note": null
+    },
+    {
+      "line_type": "credit",
+      "item_code": "2210",
+      "description": "Credit - damaged case returned",
+      "quantity": 1,
+      "unit": "CS",
+      "unit_price": "-48.00",
+      "line_total": "-48.00",
+      "handwritten_note": "1 case arrived leaking, driver took it back - MK"
+    }
+  ]
+}

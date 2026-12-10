@@ -1,0 +1,33 @@
+/* Vendor-only styles. Shared styles live in src/shared/ui.css */
+
+/* ---------- Notices ---------- */
+.notice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notice-card {
+  padding: 14px 16px;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+}
+
+.notice-date {
+  color: #8f8f8f;
+  font-size: 12px;
+}
+
+.notice-subject {
+  margin: 4px 0 6px;
+  font-weight: 600;
+}
+
+.notice-body {
+  margin: 0;
+  color: #4a4a4a;
+  line-height: 1.5;
+}

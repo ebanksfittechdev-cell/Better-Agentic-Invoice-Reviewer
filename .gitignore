@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local Python env and data (SQLite DBs hold users, invoices and chat history)
+backend/env/
+backend/instance/
+*.db
+__pycache__/
+*.pyc
+
+# Frontend build output and deps
+node_modules/
+dist/
+
+# Editors
+.vscode/
+.idea/

@@ -1,0 +1,399 @@
+/* Invoice-only styles. Shared styles live in src/shared/ui.css */
+
+.muted {
+  color: #b4b4b4;
+}
+
+.text-red {
+  color: #b42323;
+}
+
+/* ---------- List ---------- */
+.summary-strip {
+  margin: -6px 0 16px;
+  color: #5d5d5d;
+}
+
+.summary-dot {
+  margin: 0 8px;
+  color: #c4c4c4;
+}
+
+.flag-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* ---------- Modal ---------- */
+.modal-wide {
+  max-width: 900px;
+}
+
+.title-sep {
+  margin: 0 8px;
+  color: #c4c4c4;
+}
+
+.modal-error {
+  margin-top: 16px;
+}
+
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+}
+
+.summary-warn {
+  border-color: #f2d49b;
+  background: #fffaf0;
+}
+
+.summary-label {
+  color: #6b6b6b;
+  font-size: 12px;
+}
+
+.summary-value {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-note {
+  color: #9a5b00;
+  font-size: 12px;
+}
+
+/* Line items: colored left edge for flagged lines */
+.data-table tr[class*='line-flag-'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--flag-color);
+}
+
+.line-flag-confirmed { --flag-color: #e05252; }
+.line-flag-open { --flag-color: #e0a030; }
+.line-flag-explained { --flag-color: #c4c4c4; }
+
+.line-type {
+  margin-left: 8px;
+  text-transform: capitalize;
+}
+
+.data-table .note-row td {
+  padding-top: 0;
+}
+
+.data-table tr:has(+ .note-row) td {
+  border-bottom: none;
+}
+
+.note-cell {
+  color: #6b6b6b;
+  font-style: italic;
+}
+
+/* ---------- Discrepancy cards ---------- */
+.flag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flag-card {
+  padding: 14px 16px;
+  border: 1px solid #ececec;
+  border-left: 3px solid #c4c4c4;
+  border-radius: 12px;
+}
+
+.flag-confirmed { border-left-color: #e05252; }
+.flag-open { border-left-color: #e0a030; }
+
+.flag-top,
+.flag-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.flag-what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.flag-type {
+  font-weight: 600;
+}
+
+.flag-values {
+  color: #4a4a4a;
+  font-variant-numeric: tabular-nums;
+}
+
+.flag-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.flag-explanation {
+  margin: 8px 0 12px;
+  color: #4a4a4a;
+  line-height: 1.5;
+}
+
+.flag-agent {
+  color: #8f8f8f;
+  font-weight: 500;
+}
+
+.flag-bottom .pill {
+  text-transform: capitalize;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f0f0f0;
+}
+
+.segmented button {
+  padding: 5px 12px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #5d5d5d;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.segmented button:hover:not(:disabled) {
+  color: #0d0d0d;
+}
+
+.segmented button.is-selected {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  color: #0d0d0d;
+  font-weight: 500;
+  cursor: default;
+}
+
+.segmented button:disabled:not(.is-selected) {
+  cursor: wait;
+}
+
+/* ---------- Footer ---------- */
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  border-top: 1px solid #ececec;
+}
+
+.footer-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #6b6b6b;
+}
+
+.footer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  padding: 8px 16px;
+  border: 1px solid #dcdcdc;
+  border-radius: 999px;
+  background: #fff;
+  color: #0d0d0d;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #f5f5f5;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.btn-primary {
+  border-color: #0d0d0d;
+  background: #0d0d0d;
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #2b2b2b;
+}
+
+.btn-danger {
+  border-color: #f0b4b4;
+  color: #b42323;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #fdf3f3;
+}
+
+/* ---------- Upload ---------- */
+.upload-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dcdcdc;
+  border-radius: 999px;
+  background: #fff;
+  color: #0d0d0d;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.upload-btn:hover {
+  background: #f5f5f5;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.upload-body {
+  padding-top: 20px;
+}
+
+.upload-file-name {
+  margin: 0;
+  color: #6b6b6b;
+  font-size: 13px;
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 40px 24px;
+  border: 1.5px dashed #d4d4d4;
+  border-radius: 12px;
+  color: #4a4a4a;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.dropzone:hover,
+.dropzone:focus-within,
+.dropzone.is-dragging {
+  border-color: #0d0d0d;
+  background: #f9f9f9;
+}
+
+.dropzone-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: #f0f0f0;
+  font-size: 24px;
+}
+
+.dropzone-title {
+  font-weight: 500;
+}
+
+.dropzone-sub {
+  color: #8f8f8f;
+  font-size: 13px;
+}
+
+.upload-parsing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 0;
+  color: #6b6b6b;
+}
+
+.upload-parsing p {
+  margin: 0;
+}
+
+.upload-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #ececec;
+  border-top-color: #0d0d0d;
+  border-radius: 999px;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.upload-error {
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.upload-error-title {
+  margin: 0;
+  font-weight: 500;
+}
+
+.upload-error-details {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.upload-summary {
+  flex-wrap: wrap;
+}
+
+.upload-warnings {
+  margin: 14px 0 0;
+  padding: 10px 14px 10px 30px;
+  border-radius: 10px;
+  background: #fdf3e1;
+  color: #9a5b00;
+}

@@ -1,0 +1,80 @@
+/* ---------- Tool calls / results (lined up with the agent's text, past the avatar) ---------- */
+.tool-card {
+  margin-left: 40px;
+  padding: 10px 14px;
+  border: 1px solid;
+  border-left-width: 3px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.tool-call {
+  border-color: #cfe0ff;
+  border-left-color: #3b7bf6;
+  background: #f4f8ff;
+  color: #1d3f8f;
+}
+
+.tool-result {
+  border-color: #c9ecd8;
+  border-left-color: #1f9d5a;
+  background: #f2fbf6;
+  color: #12603a;
+}
+
+.tool-failed {
+  border-color: #f3c7c7;
+  border-left-color: #d64545;
+  background: #fdf5f5;
+  color: #a33a3a;
+}
+
+.tool-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool-icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+}
+
+.tool-args {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(59, 123, 246, 0.1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.tool-summary {
+  opacity: 0.85;
+}
+
+.tool-raw {
+  margin-top: 8px;
+}
+
+.tool-raw summary {
+  width: fit-content;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tool-raw pre {
+  max-height: 260px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: #fff;
+  color: #2b2b2b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
