@@ -196,7 +196,9 @@ class InvoiceLine(db.Model):
         """quantity x unit_price, rounded to cents."""
         if self.quantity is None or self.unit_price is None:
             return None
-        return (self.quantity * self.unit_price).quantize(TOL)
+        total = (self.quantity * self.unit_price).quantize(TOL)
+        # credits and allowances: positive quantity and price, negative line total
+        return -total if self.line_type in ("credit", "allowance") else total
 
     @property
     def math_variance(self):
@@ -306,6 +308,8 @@ class Upload(db.Model):
     status = db.Column(db.Text, nullable=False, default="parsed")
     error = db.Column(db.Text)  # why parsing failed (shown on the Uploads tab)
     invoice_id = db.Column(db.Integer, db.ForeignKey("invoices.id"))  # set by /upload/save
+    parsed_draft = db.Column(db.JSON)  # what the parser produced, before any user edit
+    file_map = db.Column(db.JSON)      # Gemini's map of the file, for debugging a bad read
     invoice = db.relationship("Invoice")
 
 

@@ -1,14 +1,13 @@
-from datetime import date
-from decimal import Decimal
+from io import BytesIO
 from pathlib import Path
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify, request, send_file
 from sqlalchemy import func
 from sqlalchemy.orm import defer, joinedload
 
 from helper import money, iso, current_store
-from invoice_parser import DraftError, ask_gemini, check_draft
 from models import Invoice, InvoiceLine, Upload, Vendor, db
+from parsing import GeminiUnavailable, MalformedDraft, ParseFailed, check_saved_draft, parse_upload
 
 invoice_bp = Blueprint("invoices", __name__)
 
@@ -41,11 +40,6 @@ def _upload_row(u):
     }
 
 
-def _dec(value):
-    """'22.00' -> Decimal('22.00'). Only for strings check_draft already cleaned."""
-    return None if value is None else Decimal(value)
-
-
 @invoice_bp.route("/api/invoices")
 def list_invoices():
     store = current_store()
@@ -67,9 +61,9 @@ def review_invoice(invoice_id):
 
 @invoice_bp.route("/api/invoices/upload", methods=["POST"])
 def upload_invoice():
-    """Multipart field `file` (.json or .csv, up to 2 MB) -> 201 { upload_id, draft, warnings }.
+    """Multipart field `file` (.json or .csv, up to 2 MB) -> 201 { upload_id, draft, errors, warnings }.
 
-    Stores the raw file in `uploads` and has Gemini read it into a draft for the preview.
+    Stores the raw file in `uploads` and reads it into a draft for the preview (parsing/pipeline.py).
     Nothing is written to the invoice tables here; that's /upload/save's job. The frontend keeps
     the draft and sends it back there.
     Files rejected before parsing aren't stored. Files that reach Gemini always are, marked
@@ -98,35 +92,43 @@ def upload_invoice():
     db.session.add(upload)
 
     try:
-        draft, warnings = check_draft(ask_gemini(text, filename), store)
-    except DraftError as err:  # Gemini answered, but no usable invoice came out
-        upload.status, upload.error = "failed", "; ".join([err.message, *err.details])
-        db.session.commit()
-        return jsonify({"error": err.message, "details": err.details}), 422
-    except Exception:  # Gemini unreachable, timed out, bad key, ...
-        current_app.logger.exception("Invoice parse failed")
-        upload.status, upload.error = "failed", "The parser couldn't be reached."
-        db.session.commit()
-        return jsonify({"error": "Couldn't read the file right now. Try again in a minute."}), 502
+        parsed = parse_upload(text, filename, store)
+    except GeminiUnavailable:
+        current_app.logger.exception("File map failed")
+        return _fail(upload, 502, "Couldn't read the file right now. Try again in a minute.")
+    except ParseFailed as err:
+        return _fail(upload, 422, err.message, err.details)
+
+    upload.parsed_draft = parsed.draft
+    upload.file_map = parsed.file_map.model_dump()
+    if parsed.report.errors:  # until the preview can be edited, a draft with errors stops here
+        return _fail(upload, 422, "Couldn't read an invoice from this file.", parsed.report.errors)
 
     db.session.commit()  # status stays "parsed" (read, not saved) until /upload/save
-    return jsonify({"upload_id": upload.id, "draft": draft, "warnings": warnings}), 201
+    return jsonify({"upload_id": upload.id, "draft": parsed.draft,
+                    "errors": [], "warnings": parsed.report.warnings}), 201
+
+
+def _fail(upload, status, message, details=()):
+    """Mark the upload failed (the reason shows on the Uploads tab) and answer with the error."""
+    upload.status, upload.error = "failed", " ".join([message, *details])
+    db.session.commit()
+    return jsonify({"error": message, "details": list(details)}), status
 
 
 @invoice_bp.route("/api/invoices/upload/save", methods=["POST"])
 def save_upload():
     """JSON { upload_id, draft } -> 201 { invoice }. Saves the previewed draft as an invoice.
 
-    The draft is the one /upload returned, sent back by the browser. It's saved as sent, but
-    check_draft runs again first (no Gemini call): the browser's copy can't be trusted, and its
-    strings have to become Decimals and dates anyway. A normal save always passes.
+    The draft is the one /upload returned, sent back by the browser. The same rules run on it
+    again first (no Gemini call): the browser's copy can't be trusted.
     Vendor, invoice, lines and the upload's status are committed together or not at all.
     """
     store = current_store()
 
     body = request.get_json(silent=True) or {}
-    upload_id, raw = body.get("upload_id"), body.get("draft")
-    if not isinstance(upload_id, int) or isinstance(upload_id, bool) or not isinstance(raw, dict):
+    upload_id = body.get("upload_id")
+    if not isinstance(upload_id, int) or isinstance(upload_id, bool):
         return jsonify({"error": "Send upload_id and draft."}), 400
 
     upload = Upload.query.filter_by(id=upload_id, user_id=store.id).first()
@@ -138,45 +140,36 @@ def save_upload():
         return jsonify({"error": "This upload couldn't be read, so it can't be saved."}), 409
 
     try:
-        draft, _warnings = check_draft(raw, store)
-    except DraftError as err:
-        return jsonify({"error": err.message, "details": err.details}), 422
-    if not draft["vendor_name"]:
+        invoice, report = check_saved_draft(body.get("draft"), store)
+    except MalformedDraft:
+        return jsonify({"error": "Send upload_id and draft."}), 400
+    if report.errors:
+        return jsonify({"error": "This invoice can't be saved yet.", "details": report.errors}), 422
+    if not invoice.vendor:
         return jsonify({"error": "The invoice needs a vendor name."}), 422
     # the chat agent finds invoices by number (agent_tools.get_invoice), so numbers stay unique
-    if Invoice.query.filter_by(user_id=store.id, invoice_number=draft["invoice_number"]).first():
-        return jsonify({"error": f"You already have an invoice numbered {draft['invoice_number']}."}), 409
+    if Invoice.query.filter_by(user_id=store.id, invoice_number=invoice.number).first():
+        return jsonify({"error": f"You already have an invoice numbered {invoice.number}."}), 409
 
-    # same case-insensitive match check_draft used for its "isn't one of your vendors" warning
+    # same case-insensitive match the rules use for their "isn't one of your vendors" warning
     vendor = Vendor.query.filter(Vendor.user_id == store.id,
-                                 func.lower(Vendor.name) == draft["vendor_name"].lower()).first()
+                                 func.lower(Vendor.name) == invoice.vendor.lower()).first()
     if vendor is None:
-        vendor = Vendor(user_id=store.id, name=draft["vendor_name"])
+        vendor = Vendor(user_id=store.id, name=invoice.vendor)
 
-    invoice = Invoice(
-        user_id=store.id,
-        vendor=vendor,
-        invoice_number=draft["invoice_number"],
-        invoice_date=date.fromisoformat(draft["invoice_date"]),
-        total=_dec(draft["total"]),
-    )
-    invoice.lines = [
-        InvoiceLine(
-            line_type=line["line_type"],
-            item_code=line["item_code"],
-            description=line["description"],
-            quantity=_dec(line["quantity"]),
-            unit=line["unit"],
-            unit_price=_dec(line["unit_price"]),
-            line_total=_dec(line["line_total"]),
-            handwritten_note=line["handwritten_note"],
-        )
-        for line in draft["lines"]
+    row = Invoice(user_id=store.id, vendor=vendor, invoice_number=invoice.number,
+                  invoice_date=invoice.date.value, total=invoice.total.value)
+    row.lines = [
+        InvoiceLine(line_type=line.line_type, item_code=line.item_code,
+                    description=line.description, quantity=line.quantity.value, unit=line.unit,
+                    unit_price=line.unit_price.value, line_total=line.line_total.value,
+                    handwritten_note=line.note)
+        for line in invoice.lines
     ]
-    upload.status, upload.invoice = "saved", invoice
-    db.session.add(invoice)
+    upload.status, upload.invoice = "saved", row
+    db.session.add(row)
     db.session.commit()
-    return jsonify({"invoice": _invoice_row(invoice)}), 201
+    return jsonify({"invoice": _invoice_row(row)}), 201
 
 
 @invoice_bp.route("/api/uploads")
@@ -210,3 +203,15 @@ def get_upload(upload_id):
         # today; it only stops a future non-text row from causing a 500.
         "text": upload.data.decode("utf-8", errors="replace"),
     })
+
+
+@invoice_bp.route("/api/uploads/<int:upload_id>/file")
+def download_upload(upload_id):
+    """The original file as a download, byte for byte (the Uploads tab's Download button)."""
+    store = current_store()
+    upload = Upload.query.filter_by(id=upload_id, user_id=store.id).first()
+    if upload is None:  # doesn't exist, or belongs to another store
+        return jsonify({"error": "Upload not found."}), 404
+    # the content type comes from download_name: .csv -> text/csv, .json -> application/json
+    return send_file(BytesIO(upload.data), as_attachment=True,
+                     download_name=upload.original_filename)
