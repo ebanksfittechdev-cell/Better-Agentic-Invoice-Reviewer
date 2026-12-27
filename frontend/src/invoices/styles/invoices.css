@@ -390,6 +390,36 @@
   flex-wrap: wrap;
 }
 
+/* Editable values in the upload preview: look like plain text until hovered or focused */
+.cell-input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.cell-input:hover:not(:disabled),
+.cell-input:focus {
+  border-color: #dcdcdc;
+  background: #fff;
+  outline: none;
+}
+
+.num .cell-input,
+.cell-input.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.upload-summary .cell-input {
+  width: auto;
+  border-color: #ececec;
+}
+
 .upload-warnings {
   margin: 14px 0 0;
   padding: 10px 14px 10px 30px;

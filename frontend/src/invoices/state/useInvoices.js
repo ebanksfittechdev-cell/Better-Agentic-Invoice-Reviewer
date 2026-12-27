@@ -1,14 +1,32 @@
 import { useEffect, useRef, useState } from 'react'
 import { checkFile } from '../utils/uploadFile.js'
-import { getInvoiceReview, listInvoices, listVendors, parseInvoiceFile, saveInvoiceDraft } from './api.js'
+import {
+  checkInvoiceDraft,
+  getInvoiceReview,
+  listInvoices,
+  listVendors,
+  parseInvoiceFile,
+  saveInvoiceDraft,
+} from './api.js'
 
 /*
  * One upload, step by step:
- *   idle -> parsing -> preview -> saving -> (saved: the modal closes, the new invoice opens)
+ *   idle -> parsing -> preview -> checking -> preview (checked) -> saving -> (saved: the modal
+ *   closes, the new invoice opens)
  *   any step can end in error; resetUpload() goes back to idle.
- * Nothing is written to the invoice tables until confirmUpload().
+ * In the preview the user can edit the draft. The first Save click checks it (nothing saved);
+ * once a check finds no errors, the next click saves. Any edit needs a new check.
+ * Nothing is written to the invoice tables until that second click.
  */
-const IDLE = { status: 'idle', uploadId: null, draft: null, warnings: [], error: null, details: [] }
+const IDLE = {
+  status: 'idle',
+  uploadId: null,
+  draft: null,
+  warnings: [],
+  checked: false, // the current draft passed a check with no errors, so the next click saves
+  error: null,
+  details: [],
+}
 
 // All Invoices state and actions. containers/Invoices.jsx is the only caller.
 export default function useInvoices() {
@@ -71,7 +89,7 @@ export default function useInvoices() {
   // Leaving mid-way never saves anything. A parse in flight is stopped; a previewed upload just
   // stays "parsed" (= read, never saved) on the server. openUpload() resets on the next open.
   function closeUpload() {
-    if (upload.status === 'saving') return // let the save finish
+    if (upload.status === 'saving' || upload.status === 'checking') return // let it finish
     if (upload.status === 'parsing') cancelParse()
     setUploadOpen(false)
   }
@@ -88,6 +106,7 @@ export default function useInvoices() {
     setUpload({ ...IDLE, status: 'parsing', fileName: file.name })
     try {
       const data = await parseInvoiceFile(file, controller.signal)
+      const errors = data.errors || []
       setUpload({
         ...IDLE,
         status: 'preview',
@@ -95,6 +114,8 @@ export default function useInvoices() {
         uploadId: data.upload_id,
         draft: data.draft,
         warnings: data.warnings || [],
+        error: errors.length ? 'Fix these before saving.' : null,
+        details: errors,
       })
     } catch (err) {
       if (err.name === 'AbortError') return // cancelParse() already reset the state
@@ -104,15 +125,45 @@ export default function useInvoices() {
     }
   }
 
-  // Send the previewed draft back to be saved as an invoice, then open its review.
-  // A failure stays on the preview.
+  // One field of the draft. lineIndex is left out for header fields (number, vendor, date, total).
+  function editDraft(key, value, lineIndex) {
+    setUpload((s) => {
+      const draft =
+        lineIndex == null
+          ? { ...s.draft, [key]: value }
+          : { ...s.draft, lines: s.draft.lines.map((l, i) => (i === lineIndex ? { ...l, [key]: value } : l)) }
+      return { ...s, draft, checked: false } // an edit needs a new check before saving
+    })
+  }
+
+  // The Save button: the first click checks the draft, and once a check finds no errors, the
+  // next click saves it and opens its review. A failure stays on the preview.
   async function confirmUpload() {
+    if (!upload.checked) return checkUpload()
     setUpload((s) => ({ ...s, status: 'saving', error: null, details: [] }))
     try {
       const invoice = await saveInvoiceDraft(upload.uploadId, upload.draft)
       setUploadOpen(false)
       loadList()
       openInvoice(invoice)
+    } catch (err) {
+      setUpload((s) => ({ ...s, status: 'preview', error: err.message, details: err.details || [] }))
+    }
+  }
+
+  // Run the rules on the edited draft and show what they found. Saves nothing.
+  async function checkUpload() {
+    setUpload((s) => ({ ...s, status: 'checking', error: null, details: [] }))
+    try {
+      const { errors = [], warnings = [] } = await checkInvoiceDraft(upload.uploadId, upload.draft)
+      setUpload((s) => ({
+        ...s,
+        status: 'preview',
+        warnings,
+        checked: errors.length === 0,
+        error: errors.length ? 'Fix these before saving.' : null,
+        details: errors,
+      }))
     } catch (err) {
       setUpload((s) => ({ ...s, status: 'preview', error: err.message, details: err.details || [] }))
     }
@@ -155,6 +206,7 @@ export default function useInvoices() {
     openUpload,
     closeUpload,
     pickFile,
+    editDraft,
     confirmUpload,
     cancelParse,
     resetUpload,

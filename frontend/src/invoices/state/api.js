@@ -6,7 +6,8 @@ import { apiFetch } from '../../shared/http.js'
  * GET  /api/invoices                         -> [{ id, vendor_id, invoice_number, invoice_date, total }]
  * GET  /api/vendors                          -> [{ id, name, ... }] (the list shows vendor names)
  * GET  /api/invoices/<id>/review             -> one invoice with its lines and issues
- * POST /api/invoices/upload                  multipart `file` -> { upload_id, draft, warnings }
+ * POST /api/invoices/upload                  multipart `file` -> { upload_id, draft, errors, warnings }
+ * POST /api/invoices/upload/check            JSON { upload_id, draft } -> { errors, warnings } (saves nothing)
  * POST /api/invoices/upload/save             JSON { upload_id, draft } -> 201 { invoice }
  * GET  /api/uploads                          -> [{ id, original_filename, size_bytes, uploaded_at,
  *                                                  status, error, invoice_id, invoice_number }]
@@ -45,7 +46,16 @@ export function parseInvoiceFile(file, signal) {
   return request('/api/invoices/upload', { method: 'POST', body: form, signal })
 }
 
-// Sends back the draft from the preview, as received from /upload, to be saved as an invoice.
+// Runs the rules on the (possibly edited) draft from the preview. Saves nothing.
+export function checkInvoiceDraft(uploadId, draft) {
+  return request('/api/invoices/upload/check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ upload_id: uploadId, draft }),
+  })
+}
+
+// Sends back the draft from the preview, with the user's edits, to be saved as an invoice.
 export async function saveInvoiceDraft(uploadId, draft) {
   const data = await request('/api/invoices/upload/save', {
     method: 'POST',

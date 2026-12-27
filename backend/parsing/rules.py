@@ -76,12 +76,29 @@ def check_total(invoice, report):
 
 
 def check_against_store(invoice, store, report):
+    """Errors here are the ones save would refuse anyway, so the preview shows them first."""
     if not invoice.vendor:
-        report.warn("No vendor name found.")
+        report.error("The invoice needs a vendor name.")
     elif not _store_has_vendor(store, invoice.vendor):
         report.warn(f'"{invoice.vendor}" isn\'t one of your vendors yet. Saving will add it.')
     if invoice.number and _store_has_invoice(store, invoice.number):
-        report.warn(f"You already have an invoice numbered {invoice.number}.")
+        report.error(f"You already have an invoice numbered {invoice.number}.")
+
+
+def check_edits(invoice, original, report):
+    """What the user may not change in the preview: which lines there are, and the vendor's
+    handwritten notes (they're evidence). `original` is the invoice as read from the file."""
+    if original is None:
+        report.error("This upload was read before editing was possible. Upload the file again.")
+        return
+    if len(invoice.lines) != len(original.lines):
+        report.error("Lines can't be added or removed. Upload a corrected file instead.")
+        return
+    for line, before in zip(invoice.lines, original.lines):
+        if line.row != before.row:
+            report.error(f"{before.label}: lines can't be reordered.")
+        elif line.note != before.note:
+            report.error(f"{before.label}: the handwritten note can't be edited.")
 
 
 def check_reading_notes(invoice, report):

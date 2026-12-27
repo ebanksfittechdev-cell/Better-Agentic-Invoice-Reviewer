@@ -7,7 +7,8 @@ from sqlalchemy.orm import defer, joinedload
 
 from helper import money, iso, current_store
 from models import Invoice, InvoiceLine, Upload, Vendor, db
-from parsing import GeminiUnavailable, MalformedDraft, ParseFailed, check_saved_draft, parse_upload
+from parsing import (GeminiUnavailable, MalformedDraft, ParseFailed, check_saved_draft,
+                     invoice_to_draft, parse_upload)
 
 invoice_bp = Blueprint("invoices", __name__)
 
@@ -101,12 +102,10 @@ def upload_invoice():
 
     upload.parsed_draft = parsed.draft
     upload.file_map = parsed.file_map.model_dump()
-    if parsed.report.errors:  # until the preview can be edited, a draft with errors stops here
-        return _fail(upload, 422, "Couldn't read an invoice from this file.", parsed.report.errors)
-
+    # errors don't fail the upload: the user can fix them in the preview, and save checks again
     db.session.commit()  # status stays "parsed" (read, not saved) until /upload/save
     return jsonify({"upload_id": upload.id, "draft": parsed.draft,
-                    "errors": [], "warnings": parsed.report.warnings}), 201
+                    "errors": parsed.report.errors, "warnings": parsed.report.warnings}), 201
 
 
 def _fail(upload, status, message, details=()):
@@ -116,40 +115,47 @@ def _fail(upload, status, message, details=()):
     return jsonify({"error": message, "details": list(details)}), status
 
 
+@invoice_bp.route("/api/invoices/upload/check", methods=["POST"])
+def check_upload():
+    """JSON { upload_id, draft } -> 200 { errors, warnings }. Writes nothing.
+
+    The Save button's first click: runs the same checks save will on the user's edited draft,
+    so they can fix errors before the confirming click calls /upload/save.
+    """
+    store = current_store()
+    body = request.get_json(silent=True) or {}
+    upload, failed = _open_upload(body, store)
+    if failed:
+        return failed
+    try:
+        _invoice, report = check_saved_draft(body.get("draft"), store, upload.parsed_draft)
+    except MalformedDraft:
+        return jsonify({"error": "Send upload_id and draft."}), 400
+    return jsonify({"errors": report.errors, "warnings": report.warnings})
+
+
 @invoice_bp.route("/api/invoices/upload/save", methods=["POST"])
 def save_upload():
     """JSON { upload_id, draft } -> 201 { invoice }. Saves the previewed draft as an invoice.
 
-    The draft is the one /upload returned, sent back by the browser. The same rules run on it
-    again first (no Gemini call): the browser's copy can't be trusted.
+    The draft is the one /upload returned, with the user's edits, sent back by the browser.
+    Every check runs again first (no Gemini call): the browser's copy can't be trusted, and a
+    request can skip /upload/check. That includes what can't be edited (lines, notes).
     Vendor, invoice, lines and the upload's status are committed together or not at all.
     """
     store = current_store()
-
     body = request.get_json(silent=True) or {}
-    upload_id = body.get("upload_id")
-    if not isinstance(upload_id, int) or isinstance(upload_id, bool):
-        return jsonify({"error": "Send upload_id and draft."}), 400
-
-    upload = Upload.query.filter_by(id=upload_id, user_id=store.id).first()
-    if upload is None:
-        return jsonify({"error": "Upload not found."}), 404
-    if upload.status == "saved":
-        return jsonify({"error": "This upload was already saved."}), 409
-    if upload.status != "parsed":
-        return jsonify({"error": "This upload couldn't be read, so it can't be saved."}), 409
+    upload, failed = _open_upload(body, store)
+    if failed:
+        return failed
 
     try:
-        invoice, report = check_saved_draft(body.get("draft"), store)
+        invoice, report = check_saved_draft(body.get("draft"), store, upload.parsed_draft)
     except MalformedDraft:
         return jsonify({"error": "Send upload_id and draft."}), 400
+    # includes a missing vendor and a duplicate invoice number (parsing/rules.py)
     if report.errors:
         return jsonify({"error": "This invoice can't be saved yet.", "details": report.errors}), 422
-    if not invoice.vendor:
-        return jsonify({"error": "The invoice needs a vendor name."}), 422
-    # the chat agent finds invoices by number (agent_tools.get_invoice), so numbers stay unique
-    if Invoice.query.filter_by(user_id=store.id, invoice_number=invoice.number).first():
-        return jsonify({"error": f"You already have an invoice numbered {invoice.number}."}), 409
 
     # same case-insensitive match the rules use for their "isn't one of your vendors" warning
     vendor = Vendor.query.filter(Vendor.user_id == store.id,
@@ -167,9 +173,25 @@ def save_upload():
         for line in invoice.lines
     ]
     upload.status, upload.invoice = "saved", row
+    upload.saved_draft = invoice_to_draft(invoice)  # as saved, edits included; parsed_draft is untouched
     db.session.add(row)
     db.session.commit()
     return jsonify({"invoice": _invoice_row(row)}), 201
+
+
+def _open_upload(body, store):
+    """-> (upload, None), or (None, an error response) if it isn't this store's, still unsaved."""
+    upload_id = body.get("upload_id")
+    if not isinstance(upload_id, int) or isinstance(upload_id, bool):
+        return None, (jsonify({"error": "Send upload_id and draft."}), 400)
+    upload = Upload.query.filter_by(id=upload_id, user_id=store.id).first()
+    if upload is None:
+        return None, (jsonify({"error": "Upload not found."}), 404)
+    if upload.status == "saved":
+        return None, (jsonify({"error": "This upload was already saved."}), 409)
+    if upload.status != "parsed":
+        return None, (jsonify({"error": "This upload couldn't be read, so it can't be saved."}), 409)
+    return upload, None
 
 
 @invoice_bp.route("/api/uploads")

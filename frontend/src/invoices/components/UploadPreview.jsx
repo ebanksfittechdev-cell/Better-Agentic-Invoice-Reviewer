@@ -1,14 +1,25 @@
-import { formatDate, formatMoney } from '../../shared/format.js'
-
 // The draft the backend read from the uploaded file, shown before anything is saved.
-function UploadPreview({ draft, warnings }) {
+// Every value can be edited except the handwritten notes (the vendor's own evidence).
+// onEdit(key, value, lineIndex): lineIndex is left out for the header fields.
+function UploadPreview({ draft, warnings, disabled, onEdit }) {
+  const header = (key, label, className = '') => (
+    <input
+      className={`cell-input pill ${className}`}
+      aria-label={label}
+      placeholder={label}
+      value={draft[key] ?? ''}
+      disabled={disabled}
+      onChange={(e) => onEdit(key, e.target.value)}
+    />
+  )
+
   return (
     <>
       <div className="modal-meta upload-summary">
-        <span className="pill pill-mono">{draft.invoice_number}</span>
-        <span className="pill">{draft.vendor_name || 'Unknown vendor'}</span>
-        <span className="pill">{formatDate(draft.invoice_date)}</span>
-        <span className="pill">Total {formatMoney(draft.total)}</span>
+        {header('invoice_number', 'Invoice number', 'pill-mono')}
+        {header('vendor_name', 'Vendor')}
+        {header('invoice_date', 'Date (YYYY-MM-DD)')}
+        {header('total', 'Total', 'num')}
       </div>
 
       {warnings.length > 0 && (
@@ -30,6 +41,7 @@ function UploadPreview({ draft, warnings }) {
               <tr>
                 <th>Item</th>
                 <th>Description</th>
+                <th>Type</th>
                 <th className="num">Qty</th>
                 <th>Unit</th>
                 <th className="num">Unit price</th>
@@ -38,26 +50,45 @@ function UploadPreview({ draft, warnings }) {
             </thead>
             <tbody>
               {draft.lines.flatMap((line, i) => {
+                const cell = (key, label, className = '') => (
+                  <td className={className}>
+                    <input
+                      className="cell-input"
+                      aria-label={label}
+                      value={line[key] ?? ''}
+                      disabled={disabled}
+                      onChange={(e) => onEdit(key, e.target.value, i)}
+                    />
+                  </td>
+                )
                 const rows = [
                   <tr key={i}>
-                    <td className="cell-mono">{line.item_code || '—'}</td>
+                    {cell('item_code', 'Item code', 'cell-mono')}
+                    {cell('description', 'Description')}
                     <td>
-                      {line.description || '—'}
-                      {line.line_type && line.line_type !== 'item' && (
-                        <span className="pill line-type">{line.line_type}</span>
-                      )}
+                      <select
+                        className="cell-input"
+                        aria-label="Line type"
+                        value={line.line_type || 'item'}
+                        disabled={disabled}
+                        onChange={(e) => onEdit('line_type', e.target.value, i)}
+                      >
+                        <option value="item">Item</option>
+                        <option value="credit">Credit</option>
+                        <option value="allowance">Allowance</option>
+                      </select>
                     </td>
-                    <td className="num">{line.quantity ?? '—'}</td>
-                    <td>{line.unit || '—'}</td>
-                    <td className="num">{formatMoney(line.unit_price)}</td>
-                    <td className="num cell-strong">{formatMoney(line.line_total)}</td>
+                    {cell('quantity', 'Quantity', 'num')}
+                    {cell('unit', 'Unit')}
+                    {cell('unit_price', 'Unit price', 'num')}
+                    {cell('line_total', 'Line total', 'num cell-strong')}
                   </tr>,
                 ]
                 if (line.handwritten_note) {
                   rows.push(
                     <tr key={`${i}-note`} className="note-row">
                       <td />
-                      <td colSpan={5} className="note-cell">
+                      <td colSpan={6} className="note-cell">
                         Note: “{line.handwritten_note}”
                       </td>
                     </tr>,

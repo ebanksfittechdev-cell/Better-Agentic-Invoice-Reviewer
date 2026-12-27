@@ -47,6 +47,7 @@ export default function Invoices() {
           dragging={inv.dragging}
           onDragChange={inv.setDragging}
           onFile={inv.pickFile}
+          onEdit={inv.editDraft}
           onSave={inv.confirmUpload}
           onCancelParse={inv.cancelParse}
           onReset={inv.resetUpload}

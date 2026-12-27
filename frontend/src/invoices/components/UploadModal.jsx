@@ -3,10 +3,11 @@ import DropZone from './DropZone.jsx'
 import ErrorCard from './ErrorCard.jsx'
 import UploadPreview from './UploadPreview.jsx'
 
-// "+" on the Invoices tab: pick a file -> the backend parses it -> review -> save.
-// `upload` is the upload state from useInvoices; every button calls back into it.
-function UploadModal({ upload, dragging, onDragChange, onFile, onSave, onCancelParse, onReset, onClose }) {
+// "+" on the Invoices tab: pick a file -> the backend parses it -> review and edit -> check -> save.
+// `upload` is the upload state from useInvoices; every button and input calls back into it.
+function UploadModal({ upload, dragging, onDragChange, onFile, onEdit, onSave, onCancelParse, onReset, onClose }) {
   const { status } = upload
+  const busy = status === 'checking' || status === 'saving'
 
   useEffect(() => {
     function onKey(event) {
@@ -16,7 +17,7 @@ function UploadModal({ upload, dragging, onDragChange, onFile, onSave, onCancelP
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const reviewing = status === 'preview' || status === 'saving'
+  const reviewing = status === 'preview' || busy
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -38,7 +39,7 @@ function UploadModal({ upload, dragging, onDragChange, onFile, onSave, onCancelP
             type="button"
             className="modal-close"
             onClick={onClose}
-            disabled={status === 'saving'}
+            disabled={busy}
             aria-label="Close"
           >
             ×
@@ -60,7 +61,7 @@ function UploadModal({ upload, dragging, onDragChange, onFile, onSave, onCancelP
           {reviewing && (
             <>
               {upload.error && <ErrorCard message={upload.error} details={upload.details} />}
-              <UploadPreview draft={upload.draft} warnings={upload.warnings} />
+              <UploadPreview draft={upload.draft} warnings={upload.warnings} disabled={busy} onEdit={onEdit} />
             </>
           )}
         </div>
@@ -85,18 +86,23 @@ function UploadModal({ upload, dragging, onDragChange, onFile, onSave, onCancelP
 
         {reviewing && (
           <footer className="modal-footer">
-            <span className="footer-hint">Check the numbers against the file. Nothing is saved until you click Save.</span>
+            <span className="footer-hint">
+              {upload.checked
+                ? 'Checked. Click Confirm save to save this invoice.'
+                : 'Check the values against the file and fix any that are wrong. Nothing is saved yet.'}
+            </span>
             <div className="footer-actions">
-              <button type="button" className="btn" onClick={onClose} disabled={status === 'saving'}>
+              <button type="button" className="btn" onClick={onClose} disabled={busy}>
                 Cancel
               </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={onSave}
-                disabled={status === 'saving'}
-              >
-                {status === 'saving' ? 'Saving…' : 'Save invoice'}
+              <button type="button" className="btn btn-primary" onClick={onSave} disabled={busy}>
+                {status === 'checking'
+                  ? 'Checking…'
+                  : status === 'saving'
+                    ? 'Saving…'
+                    : upload.checked
+                      ? 'Confirm save'
+                      : 'Save invoice'}
               </button>
             </div>
           </footer>

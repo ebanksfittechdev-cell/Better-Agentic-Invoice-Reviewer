@@ -310,6 +310,7 @@ class Upload(db.Model):
     invoice_id = db.Column(db.Integer, db.ForeignKey("invoices.id"))  # set by /upload/save
     parsed_draft = db.Column(db.JSON)  # what the parser produced, before any user edit
     file_map = db.Column(db.JSON)      # Gemini's map of the file, for debugging a bad read
+    saved_draft = db.Column(db.JSON)   # the draft as saved, with the user's edits
     invoice = db.relationship("Invoice")
 
 

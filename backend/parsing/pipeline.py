@@ -6,7 +6,7 @@ from .drafts import draft_to_invoice, invoice_to_draft
 from .file_map import FileMap, ask_for_file_map, validate_file_map
 from .reader import only_invoice, read_invoices
 from .records import Invoice, Report
-from .rules import check_invoice
+from .rules import check_edits, check_invoice
 from .table import read_table
 
 
@@ -28,7 +28,12 @@ def parse_upload(text, filename, store) -> ParsedUpload:
     return ParsedUpload(invoice_to_draft(invoice), file_map, report)
 
 
-def check_saved_draft(raw, store) -> tuple[Invoice, Report]:
-    """The same rules, on the draft the browser sends to save. Raises MalformedDraft."""
-    invoice = draft_to_invoice(raw)
-    return invoice, check_invoice(invoice, store)
+def check_saved_draft(raw, store, parsed_draft) -> tuple[Invoice, Report]:
+    """The same rules, on the (edited) draft the browser sends to /upload/check or /upload/save,
+    plus what the user may not edit, compared with the draft the parser stored.
+    Raises MalformedDraft."""
+    invoice = draft_to_invoice(raw)                          # re-read every value
+    original = draft_to_invoice(parsed_draft) if parsed_draft else None
+    report = check_invoice(invoice, store)                   # errors block, warnings don't
+    check_edits(invoice, original, report)                   # notes and lines stay as read
+    return invoice, report
